@@ -434,5 +434,36 @@ frameborder="1"
 
     </script>
 
+    <script type="application/javascript">
+    // —— 清晰度修复：让 canvas 以物理像素 1:1 显示 ——
+    // pygbag 默认把 canvas 用 CSS 拉伸铺满视口（window_canvas_adjust 只设 style.width/height），
+    // 且显式忽略 devicePixelRatio：当视口大于内部渲染分辨率时 canvas 被浏览器放大 → 模糊。
+    // 这里强制 canvas 的 CSS 尺寸 = 后备缓冲 / devicePixelRatio（即物理 1:1），并限制不超过
+    // 视口（只缩小、不放大）。画面因此锐利，同时几乎不增加渲染像素，不损帧率。
+    (function () {
+        function fitCanvas1to1() {
+            var c = document.getElementById("canvas");
+            if (!c || !c.width || c.width <= 1 || !c.height) return;
+            var dpr = window.devicePixelRatio || 1;
+            var ar = c.width / c.height;
+            var w = c.width / dpr;          // 物理 1:1 对应的 CSS 宽度
+            var h = c.height / dpr;
+            var maxW = window.innerWidth;
+            var maxH = window.innerHeight;
+            if (w > maxW) { w = maxW; h = w / ar; }   // 视口装不下时等比缩小
+            if (h > maxH) { h = maxH; w = h * ar; }
+            var ws = w + "px";
+            var hs = h + "px";
+            if (c.style.width !== ws) c.style.width = ws;
+            if (c.style.height !== hs) c.style.height = hs;
+        }
+        window.fitCanvas1to1 = fitCanvas1to1;
+        window.addEventListener("resize", function () { setTimeout(fitCanvas1to1, 150); });
+        document.addEventListener("fullscreenchange", function () { setTimeout(fitCanvas1to1, 150); });
+        setTimeout(fitCanvas1to1, 0);
+        setInterval(fitCanvas1to1, 200);
+    })();
+    </script>
+
 </body>
 </html>
